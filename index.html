@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MODIVID - Bantu Unduh Video FB</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1115;
+      color: #f3f4f6;
+      margin: 0;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #1c1f26;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid #2b303b;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 24px;
+    }
+    .badge {
+      background: #22c55e;
+      color: #052e16;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #374151;
+      background: #111318;
+      color: #fff;
+      font-size: 15px;
+      box-sizing: border-box;
+      margin-top: 10px;
+    }
+    button, .btn-link {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      text-decoration: none;
+      border: 0;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .green { background: #22c55e; color: #052e16; }
+    .grey { background: #2a2e37; color: #fff; }
+    .blue { background: #2563eb; color: #fff; }
+    .danger { background: #7f1d1d; color: #fecaca; }
+    .status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+    }
+    .lib-item {
+      border: 1px solid #2f3542;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      background: #15181e;
+    }
+    .url-text {
+      font-size: 13px;
+      word-break: break-all;
+      color: #d1d5db;
+      margin-bottom: 4px;
+    }
+    small { color: #9ca3af; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="margin-bottom:14px">
+      <h1>MODIVID</h1>
+      <span class="badge">ALAT BANTU UNDUH VIDEO FB • TANPA LOGIN</span>
+    </div>
+
+    <div class="card">
+      <b>Cara Pakai Cepat:</b>
+      <ol style="padding-left:18px;margin:8px 0 0 0;line-height:1.6;font-size:14px">
+        <li>Salin tautan video dari Facebook.</li>
+        <li>Klik <b>Tempel Link</b> di bawah.</li>
+        <li>Klik <b>Lanjut ke Halaman Unduh</b>, lalu pilih kualitas video yang tersedia.</li>
+      </ol>
+      <div style="margin-top:10px;line-height:1.5">
+        <small>Catatan: Halaman unduhan dibuka melalui layanan pihak ketiga agar proses lebih cepat tanpa perlu login. Tips aman: pilih kualitas Normal (SD) atau HD di bawah pratinjau video, lalu abaikan banner iklan atau permintaan izin notifikasi.</small>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="link" style="font-size:14px;font-weight:600">Tautan Video Facebook</label>
+      <input id="link" type="url" placeholder="https://www.facebook.com/...">
+      <button class="grey" type="button" id="btnPaste">📋 Tempel Link</button>
+      <button class="green" type="button" id="btnGo">⬇ Lanjut ke Halaman Unduh</button>
+      <div id="status" class="status"></div>
+    </div>
+
+    <!-- BAGIAN PROMOSI AKUN MEDSOS UNTUK TRAFIK -->
+    <div class="card" style="background:#132238;border-color:#1e3a5f">
+      <b>👍 Dukung &amp; Ikuti Akun Kami</b>
+      <p style="margin:6px 0 10px 0;font-size:14px;color:#cbd5e1">
+        Kalau alat ini membantu, mampir dan ikuti akun Facebook kami untuk update video &amp; tips bermanfaat lainnya.
+      </p>
+      <a class="btn-link blue" href="https://www.facebook.com/share/1Cxt2TKcVC/" target="_blank" rel="noopener noreferrer">
+        🌐 Ikuti FB Pro Kami
+      </a>
+    </div>
+
+    <div class="card">
+      <b>📂 Riwayat Link Terakhir</b>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'modivid_simple_v1';
+    let historyItems = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+    const inputEl = document.getElementById('link');
+    const statusEl = document.getElementById('status');
+    const historyEl = document.getElementById('historyList');
+
+    function showMsg(text, isError = false) {
+      statusEl.style.display = 'block';
+      statusEl.style.background = isError ? '#451a1a' : '#12351f';
+      statusEl.style.color = isError ? '#fecaca' : '#bbf7d0';
+      statusEl.textContent = text;
+    }
+
+    function isFbUrl(urlStr) {
+      try {
+        const u = new URL(urlStr);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+        const h = u.hostname.toLowerCase();
+        return h === 'facebook.com' || h.endsWith('.facebook.com') || h === 'fb.watch' || h.endsWith('.fb.watch');
+      } catch {
+        return false;
+      }
+    }
+
+    function openDownloadPage(videoUrl) {
+      const target = 'https://fdown.net/download.php?url=' + encodeURIComponent(videoUrl);
+      window.open(target, '_blank', 'noopener,noreferrer');
+    }
+
+    function saveHistory(videoUrl) {
+      historyItems = historyItems.filter(item => item.url !== videoUrl);
+      historyItems.unshift({
+        url: videoUrl,
+        time: new Date().toLocaleString('id-ID')
+      });
+      historyItems = historyItems.slice(0, 15);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(historyItems));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyEl.innerHTML = '';
+      if (!historyItems.length) {
+        const p = document.createElement('p');
+        p.style.fontSize = '14px';
+        p.style.color = '#9ca3af';
+        p.textContent = 'Belum ada riwayat link.';
+        historyEl.appendChild(p);
+        return;
+      }
+
+      historyItems.forEach((item, index) => {
+        const box = document.createElement('div');
+        box.className = 'lib-item';
+
+        const urlDiv = document.createElement('div');
+        urlDiv.className = 'url-text';
+        urlDiv.textContent = item.url;
+
+        const timeSmall = document.createElement('small');
+        timeSmall.textContent = item.time;
+
+        const btnReopen = document.createElement('button');
+        btnReopen.className = 'green';
+        btnReopen.type = 'button';
+        btnReopen.textContent = '⬇ Buka Halaman Unduh Lagi';
+        btnReopen.onclick = () => openDownloadPage(item.url);
+
+        const btnDelete = document.createElement('button');
+        btnDelete.className = 'danger';
+        btnDelete.type = 'button';
+        btnDelete.textContent = '🗑 Hapus';
+        btnDelete.onclick = () => {
+          historyItems.splice(index, 1);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(historyItems));
+          renderHistory();
+        };
+
+        box.append(urlDiv, timeSmall, btnReopen, btnDelete);
+        historyEl.appendChild(box);
+      });
+    }
+
+    document.getElementById('btnPaste').onclick = async () => {
+      try {
+        const clip = await navigator.clipboard.readText();
+        if (!clip.trim()) {
+          showMsg('Clipboard masih kosong. Salin link video FB dulu ya.', true);
+          return;
+        }
+        inputEl.value = clip.trim();
+        showMsg('Link berhasil ditempel.');
+      } catch {
+        showMsg('Izin tempel otomatis diblokir browser. Tekan lama di kotak link lalu pilih Tempel.', true);
+      }
+    };
+
+    document.getElementById('btnGo').onclick = async () => {
+      const val = inputEl.value.trim();
+      if (!val) {
+        showMsg('Tempel link video Facebook dulu ya.', true);
+        return;
+      }
+      if (!isFbUrl(val)) {
+        showMsg('Link harus berasal dari Facebook (facebook.com atau fb.watch).', true);
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(val);
+      } catch {
+        // Lewati jika browser memblokir salin otomatis
+      }
+
+      saveHistory(val);
+      openDownloadPage(val);
+      showMsg('Halaman unduh dibuka. Link juga sudah disalin agar mudah ditempel jika kolom di sana kosong.');
+    };
+
+    renderHistory();
+  </script>
+</body>
+</html>
